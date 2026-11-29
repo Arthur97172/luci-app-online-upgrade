@@ -3,13 +3,16 @@
 # 默认值补全（幂等）
 #
 # base-files 的 default_postinst 在每次安装和每次升级都会执行 /etc/uci-defaults/*
-# （没有 PKG_UPGRADE 判断）。如果这里无条件 uci set，opkg 刚恢复回来的用户配置
-# 会在 postinst 阶段被默认值就地覆盖，conffiles 的升级保留就白做了；apk 不设置
-# PKG_UPGRADE 变量，因此也不能靠它做守卫。
+# （没有 PKG_UPGRADE 判断）。如果这里无条件 uci set，包管理器刚恢复回来的用户
+# 配置会在 postinst 阶段被默认值就地覆盖，conffiles 和 apk 的升级保留就白做了。
 #
-# 正确做法：只补「当前不存在」的选项。新版本新增的选项会在升级时自动补上，
-# 用户已有的值一律不动。包内 /etc/config/online-upgrade 已带全部默认值，所以
-# 全新安装时本脚本实际是空操作。
+# 也不用 PKG_UPGRADE 做整体守卫：opkg 升级时由 opkg 设置，apk 升级时由构建系统
+# 生成的 post-upgrade 脚本 export（apk-tools 本身不设置该变量）。升级恰恰需要
+# 补上新版本新增的选项，整体跳过会让这些选项一直缺失。
+#
+# 正确做法：只补「当前不存在」的选项。用户已有的值一律不动，新版本新增的选项
+# 在升级时自动补上。包内 /etc/config/online-upgrade 已带全部默认值，所以全新
+# 安装时本脚本实际是空操作。
 
 # 配置文件或 settings 段缺失时先建出来（正常安装/升级时包内默认文件已就位）
 #
