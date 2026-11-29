@@ -1029,7 +1029,10 @@ return view.extend({
 					E('div', {style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;'}, [
 						E('label', {style: 'min-width:160px;font-size:13px;color:#555;font-weight:500;'}, _('Download proxy (optional)')),
 						E('label', {style: 'display:flex;align-items:center;gap:6px;font-size:13px;color:#555;cursor:pointer;'}, [
-							E('input', {id: 'cfg-proxy-enabled', type: 'checkbox', style: 'margin:0;cursor:pointer;', change: syncProxyUI}),
+							// Argon 的 admin.css 对 label > input[type=checkbox] 设了
+							// position:relative;top:0.4rem;right:0.2rem（为块级 label 调基线）。
+							// 这里是 flex 布局，该偏移会把复选框压到文字下方，必须显式清零。
+							E('input', {id: 'cfg-proxy-enabled', type: 'checkbox', style: 'margin:0;cursor:pointer;position:static;top:0;right:0;', change: syncProxyUI}),
 							_('Enable proxy')
 						]),
 						E('input', {id: 'cfg-proxy', type: 'text', style: 'flex:1;min-width:200px;padding:7px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;background:var(--input-bg,transparent);display:none;', placeholder: 'https://ghfast.top/'})
