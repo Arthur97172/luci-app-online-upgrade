@@ -1,15 +1,43 @@
 #!/bin/sh
+#
+# 默认值补全（幂等）
+#
+# base-files 的 default_postinst 在每次安装和每次升级都会执行 /etc/uci-defaults/*
+# （没有 PKG_UPGRADE 判断）。如果这里无条件 uci set，opkg 刚恢复回来的用户配置
+# 会在 postinst 阶段被默认值就地覆盖，conffiles 的升级保留就白做了；apk 不设置
+# PKG_UPGRADE 变量，因此也不能靠它做守卫。
+#
+# 正确做法：只补「当前不存在」的选项。新版本新增的选项会在升级时自动补上，
+# 用户已有的值一律不动。包内 /etc/config/online-upgrade 已带全部默认值，所以
+# 全新安装时本脚本实际是空操作。
 
-uci -q batch <<-EOF
-	set online-upgrade.settings.enabled='0'
-	set online-upgrade.settings.repo='owner/repo'
-	set online-upgrade.settings.tag='tag'
-	set online-upgrade.settings.proxy='https://ghfast.top/'
-	set online-upgrade.settings.proxy_enabled='0'
-	set online-upgrade.settings.firmware_pattern='auto'
-	set online-upgrade.settings.keep_config='1'
-	set online-upgrade.settings.last_upgrade_version='0'
-	commit online-upgrade
-EOF
+# 配置文件或 settings 段缺失时先建出来（正常安装/升级时包内默认文件已就位）
+#
+# uci 不能从零创建整个配置文件：文件不存在时连
+# `uci set online-upgrade.settings=online-upgrade` 都会报 Entry not found。
+# 所以文件缺失时先建一个空文件，再补段和选项。
+[ -e /etc/config/online-upgrade ] || : > /etc/config/online-upgrade
+
+[ -n "$(uci -q get online-upgrade.settings)" ] ||
+	uci -q set online-upgrade.settings=online-upgrade
+
+uci -q get online-upgrade.settings.enabled >/dev/null ||
+	uci -q set online-upgrade.settings.enabled='0'
+uci -q get online-upgrade.settings.repo >/dev/null ||
+	uci -q set online-upgrade.settings.repo='owner/repo'
+uci -q get online-upgrade.settings.tag >/dev/null ||
+	uci -q set online-upgrade.settings.tag='tag'
+uci -q get online-upgrade.settings.proxy >/dev/null ||
+	uci -q set online-upgrade.settings.proxy='https://ghfast.top/'
+uci -q get online-upgrade.settings.proxy_enabled >/dev/null ||
+	uci -q set online-upgrade.settings.proxy_enabled='0'
+uci -q get online-upgrade.settings.firmware_pattern >/dev/null ||
+	uci -q set online-upgrade.settings.firmware_pattern='auto'
+uci -q get online-upgrade.settings.keep_config >/dev/null ||
+	uci -q set online-upgrade.settings.keep_config='1'
+uci -q get online-upgrade.settings.last_upgrade_version >/dev/null ||
+	uci -q set online-upgrade.settings.last_upgrade_version='0'
+
+uci -q commit online-upgrade
 
 exit 0
